@@ -313,6 +313,8 @@ err:
     return ret;
 }
 
+int have_panel_io_spi_tx_color_bug = 0;
+
 static esp_err_t panel_io_spi_tx_color(esp_lcd_panel_io_t *io, int lcd_cmd, const void *color, size_t color_size)
 {
     esp_err_t ret = ESP_OK;
@@ -392,7 +394,8 @@ static esp_err_t panel_io_spi_tx_color(esp_lcd_panel_io_t *io, int lcd_cmd, cons
 
         // color data is usually large, using queue+blocking mode
         ret = spi_device_queue_trans(spi_panel_io->spi_dev, &lcd_trans->base, portMAX_DELAY);
-        ESP_GOTO_ON_ERROR(ret, err, TAG, "spi transmit (queue) color failed");
+        // ESP_GOTO_ON_ERROR(ret, err, TAG, "spi transmit (queue) color failed");
+        if (ret != ESP_OK) goto err;
         spi_panel_io->num_trans_inflight++;
 
         // move on to the next chunk
@@ -401,6 +404,8 @@ static esp_err_t panel_io_spi_tx_color(esp_lcd_panel_io_t *io, int lcd_cmd, cons
     } while (color_size > 0); // continue while we have remaining data to transmit
 
 err:
+    have_panel_io_spi_tx_color_bug = (ret != ESP_OK) ? have_panel_io_spi_tx_color_bug + 1 : 0;
+    
     spi_device_release_bus(spi_panel_io->spi_dev);
     return ret;
 }
